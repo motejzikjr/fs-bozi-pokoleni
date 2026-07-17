@@ -1,0 +1,516 @@
+<!doctype html>
+<html class="no-js" lang="cs">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Videoklip – prototyp</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+
+<body>
+
+  <!-- =========================================================================
+       Šablona SVG postavy pro scénu 1.
+       Části jsou označené třídami .part .part-<název>, aby se daly animovat
+       a klonovat bez konfliktu id. Zdrojový design je v img/figure.svg.
+  ========================================================================== -->
+  <template id="figure-template">
+    <svg class="figure-svg" xmlns="http://www.w3.org/2000/svg"
+         width="800" height="1100" viewBox="0 0 800 1100" fill="none">
+      <style>
+        .outline {
+          stroke-width: 10;
+          stroke-linecap: round;
+          stroke-linejoin: round;
+          vector-effect: non-scaling-stroke;
+        }
+        .hidden { display: none; }
+        .part {
+          transform-box: fill-box;
+          transform-origin: center;
+        }
+      </style>
+
+      <!-- Tělo -->
+      <g class="part part-body">
+        <path class="outline filled"
+          d="M 332 315 C 312 322, 296 343, 287 372 C 279 402, 278 475, 280 565
+             C 282 656, 286 749, 292 834 L 518 834 C 523 748, 525 654, 523 563
+             C 521 470, 517 399, 507 372 C 497 343, 479 323, 456 315
+             C 440 309, 423 308, 403 308 C 381 308, 349 309, 332 315 Z" />
+      </g>
+
+      <!-- Hlava -->
+      <g class="part part-head">
+        <path class="outline filled"
+          d="M 404 161 C 451 162, 489 198, 486 244 C 484 291, 445 327, 396 325
+             C 347 323, 313 286, 316 240 C 318 195, 353 160, 404 161 Z" />
+      </g>
+
+      <!-- Levá ruka -->
+      <g class="part part-leftArm">
+        <g class="part part-leftArmUpper">
+          <path class="outline stroke-only" d="M 313 371 L 218 506" />
+        </g>
+        <g class="part part-leftArmLower">
+          <path class="outline stroke-only" d="M 218 506 L 114 401" />
+          <path class="outline stroke-only" d="M 114 401 L 74 377" />
+          <path class="outline stroke-only" d="M 114 401 L 79 434" />
+          <path class="outline stroke-only" d="M 114 401 L 119 347" />
+        </g>
+      </g>
+
+      <!-- Pravá ruka -->
+      <g class="part part-rightArm">
+        <g class="part part-rightArmUpper">
+          <path class="outline stroke-only" d="M 494 379 L 598 495" />
+        </g>
+        <g class="part part-rightArmLower">
+          <path class="outline stroke-only" d="M 598 495 L 703 385" />
+          <path class="outline stroke-only" d="M 703 385 L 747 365" />
+          <path class="outline stroke-only" d="M 703 385 L 731 423" />
+          <path class="outline stroke-only" d="M 703 385 L 694 335" />
+        </g>
+      </g>
+
+      <!-- Oči -->
+      <g class="part part-eyes">
+        <g class="part part-leftEyeCross">
+          <path class="outline stroke-only" d="M 362 207 L 392 237" />
+          <path class="outline stroke-only" d="M 392 207 L 362 237" />
+        </g>
+        <g class="part part-rightEyeCross">
+          <path class="outline stroke-only" d="M 426 207 L 456 237" />
+          <path class="outline stroke-only" d="M 456 207 L 426 237" />
+        </g>
+        <!-- Skryté varianty pro budoucí animaci z křížku na kolečko -->
+        <g class="part part-leftEyeCircle hidden">
+          <circle class="outline filled" cx="377" cy="222" r="18" />
+        </g>
+        <g class="part part-rightEyeCircle hidden">
+          <circle class="outline filled" cx="441" cy="222" r="18" />
+        </g>
+      </g>
+
+      <!-- Pusa -->
+      <g class="part part-mouth">
+        <path class="outline stroke-only" d="M 361 270 L 433 279" />
+      </g>
+
+      <!-- Nohy -->
+      <g class="part part-leftLeg">
+        <path class="outline filled"
+          d="M 303 833 L 357 833 L 359 900 L 303 900 C 291 900, 284 891, 286 879
+             L 292 841 C 293 836, 297 833, 303 833 Z" />
+        <path class="outline stroke-only" d="M 311 890 C 322 897, 338 897, 349 890" />
+      </g>
+      <g class="part part-rightLeg">
+        <path class="outline filled"
+          d="M 421 833 L 478 833 L 480 900 L 421 900 C 409 900, 401 891, 403 879
+             L 410 841 C 411 836, 415 833, 421 833 Z" />
+        <path class="outline stroke-only" d="M 430 890 C 442 897, 458 897, 470 890" />
+      </g>
+    </svg>
+  </template>
+
+<div id="scene-play" class="scene active">
+    <button>
+        PLAY
+    </button>
+</div>
+
+<!-- Preintro: prázdná plocha bez hudby, po nastavené době se přepne dál. -->
+<!-- Preintro: bez hudby. Bouřka na černé – celoplošné bílé záblesky (obloha se
+     rozzáří), mrak/déšť/blesk jako tmavá silueta, mezi údery slabý dosvit.
+     Animace startuje až s třídou .active (viz CSS), ne při načtení stránky.
+     Po doběhnutí (config.scenes[0].duration) naskočí intro a spustí se hudba. -->
+<div id="scene-preintro" class="scene scene-preintro">
+    <div class="storm-flash"></div>
+    <div class="storm">
+        <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760" viewBox="0 0 1000 760" fill="none">
+            <g id="cloud">
+                <path class="outline filled"
+                    d="M 170 360 C 120 355, 90 320, 96 275 C 103 228, 138 184, 201 161
+                       C 247 143, 300 148, 334 178 C 341 120, 385 78, 456 61
+                       C 547 40, 632 66, 684 130 C 722 115, 771 112, 824 128
+                       C 879 145, 918 188, 919 240 C 955 252, 978 282, 979 324
+                       C 980 373, 945 402, 890 402 L 169 402 Z" />
+                <path class="outline stroke-only" d="M 404 101 C 381 117, 363 135, 347 165" />
+                <path class="outline stroke-only" d="M 320 184 C 314 190, 308 197, 302 206" />
+            </g>
+            <g id="rain">
+                <path class="outline stroke-only" d="M 177 441 L 160 468" />
+                <path class="outline stroke-only" d="M 214 441 L 198 470" />
+                <path class="outline stroke-only" d="M 275 444 L 259 473" />
+                <path class="outline stroke-only" d="M 332 445 L 316 474" />
+                <path class="outline stroke-only" d="M 389 442 L 373 471" />
+                <path class="outline stroke-only" d="M 535 446 L 519 474" />
+                <path class="outline stroke-only" d="M 598 444 L 581 473" />
+                <path class="outline stroke-only" d="M 655 444 L 639 471" />
+                <path class="outline stroke-only" d="M 709 445 L 694 470" />
+                <path class="outline stroke-only" d="M 771 441 L 755 467" />
+                <path class="outline stroke-only" d="M 180 513 L 166 541" />
+                <path class="outline stroke-only" d="M 218 514 L 203 540" />
+                <path class="outline stroke-only" d="M 274 515 L 260 540" />
+                <path class="outline stroke-only" d="M 330 516 L 316 539" />
+                <path class="outline stroke-only" d="M 529 516 L 514 541" />
+                <path class="outline stroke-only" d="M 594 514 L 579 541" />
+                <path class="outline stroke-only" d="M 648 514 L 634 539" />
+                <path class="outline stroke-only" d="M 706 514 L 691 541" />
+            </g>
+            <g id="lightning">
+                <path class="outline filled"
+                    d="M 454 404 L 407 495 L 458 495 L 398 664 L 547 510 L 476 510 L 532 404 Z" />
+            </g>
+        </svg>
+    </div>
+</div>
+
+<!-- Preintro 2: inverzní barvy (černé pozadí, god s bílým strokem). God naroste
+     ze scale 0 na 1 (ease-in) NA STEJNÉ pozici jako v intro-1 (stejný layout),
+     roste na místě. Po 2,5 s (config duration) střih do intro-1 = krátký křížový
+     fade = barevný invert bílá/černá. Layout je shodný s intro-1, jen figure-grid
+     je prázdný (drží 75 % šířky, aby god seděl přesně). Animace startuje s .active. -->
+<div id="scene-preintro2" class="scene scene-intro scene-preintro2">
+    <div class="scene-intro-layout">
+        <div class="god-grid">
+            <div><img src="img/god.svg" alt=""></div>
+        </div>
+        <div class="figure-grid"></div>
+    </div>
+</div>
+
+<div id="scene-intro-1" class="scene scene-intro">
+    <div class="scene-intro-layout">
+        <div class="god-grid">
+            <!-- God je inline SVG (ne <img>), aby šla animovat část #rightArmLower
+                 (máchání paží). Rozměr/vzhled je shodný s img verzí v ostatních
+                 scénách, takže návaznost z preintro2 zůstává plynulá. -->
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" width="800" height="1100" viewBox="0 0 800 1100" fill="none">
+                    <style>
+                        .outline { stroke: #000; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+                        .filled { fill: #fff; }
+                        .stroke-only { fill: none; }
+                        .hidden { display: none; }
+                        g[id] { transform-box: fill-box; transform-origin: center; }
+                    </style>
+                    <g id="body">
+                        <path class="outline filled"
+                            d="M 332 315 C 312 322, 296 343, 287 372 C 279 402, 278 475, 280 565
+                               C 282 656, 286 749, 292 834 L 518 834 C 523 748, 525 654, 523 563
+                               C 521 470, 517 399, 507 372 C 497 343, 479 323, 456 315
+                               C 440 309, 423 308, 403 308 C 381 308, 349 309, 332 315 Z" />
+                    </g>
+                    <g id="head">
+                        <path class="outline filled"
+                            d="M 404 161 C 451 162, 489 198, 486 244 C 484 291, 445 327, 396 325
+                               C 347 323, 313 286, 316 240 C 318 195, 353 160, 404 161 Z" />
+                    </g>
+                    <g id="leftArm">
+                        <g id="leftArmUpper">
+                            <path class="outline stroke-only" d="M 313 371 L 218 506" />
+                        </g>
+                        <g id="leftArmLower">
+                            <path class="outline stroke-only" d="M 218 506 L 114 401" />
+                            <path class="outline stroke-only" d="M 114 401 L 74 377" />
+                            <path class="outline stroke-only" d="M 114 401 L 79 434" />
+                            <path class="outline stroke-only" d="M 114 401 L 119 347" />
+                        </g>
+                    </g>
+                    <g id="rightArm">
+                        <g id="rightArmUpper">
+                            <path class="outline stroke-only" d="M 494 379 L 598 495" />
+                        </g>
+                        <g id="rightArmLower">
+                            <path class="outline stroke-only" d="M 598 495 L 703 385" />
+                            <path class="outline stroke-only" d="M 703 385 L 747 365" />
+                            <path class="outline stroke-only" d="M 703 385 L 731 423" />
+                            <path class="outline stroke-only" d="M 703 385 L 694 335" />
+                        </g>
+                    </g>
+                    <g id="eyes">
+                        <g id="leftEyeCross">
+                            <path class="outline stroke-only" d="M 362 207 L 392 237" />
+                            <path class="outline stroke-only" d="M 392 207 L 362 237" />
+                        </g>
+                        <g id="rightEyeCross">
+                            <path class="outline stroke-only" d="M 426 207 L 456 237" />
+                            <path class="outline stroke-only" d="M 456 207 L 426 237" />
+                        </g>
+                        <g id="leftEyeCircle" class="hidden">
+                            <circle class="outline filled" cx="377" cy="222" r="18" />
+                        </g>
+                        <g id="rightEyeCircle" class="hidden">
+                            <circle class="outline filled" cx="441" cy="222" r="18" />
+                        </g>
+                    </g>
+                    <g id="mouth">
+                        <path class="outline stroke-only" d="M 361 270 L 433 279" />
+                    </g>
+                    <g id="leftLeg">
+                        <path class="outline filled"
+                            d="M 303 833 L 357 833 L 359 900 L 303 900 C 291 900, 284 891, 286 879
+                               L 292 841 C 293 836, 297 833, 303 833 Z" />
+                        <path class="outline stroke-only" d="M 311 890 C 322 897, 338 897, 349 890" />
+                    </g>
+                    <g id="rightLeg">
+                        <path class="outline filled"
+                            d="M 421 833 L 478 833 L 480 900 L 421 900 C 409 900, 401 891, 403 879
+                               L 410 841 C 411 836, 415 833, 421 833 Z" />
+                        <path class="outline stroke-only" d="M 430 890 C 442 897, 458 897, 470 890" />
+                    </g>
+                </svg>
+            </div>
+        </div>
+        <div class="figure-grid">
+            <div class="figure-wrap-1"><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+        </div>
+    </div>
+</div>
+
+<div id="scene-lyrics-1" class="scene scene-lyrics">
+    <img src="img/lyrics-11.png" alt="">
+    <img src="img/lyrics-12.png" alt="">
+    <img src="img/lyrics-21.png" alt="">
+    <img src="img/lyrics-22.png" alt="">
+    <img src="img/lyrics-31.png" alt="">
+    <img src="img/lyrics-32.png" alt="">
+    <img src="img/lyrics-41.png" alt="">
+    <img src="img/lyrics-42.png" alt="">
+</div>
+
+<div id="scene-lyrics-2" class="scene scene-lyrics">
+  <img src="img/lyrics-51.png" alt="">
+  <img src="img/lyrics-52.png" alt="">
+  <img src="img/lyrics-61.png" alt="">
+  <img src="img/lyrics-62.png" alt="">
+  <img src="img/lyrics-71.png" alt="">
+  <img src="img/lyrics-72.png" alt="">
+  <img src="img/lyrics-81.png" alt="">
+  <img src="img/lyrics-82.png" alt="">
+</div>
+
+<!-- Video scéna: demo video z /video, beze zvuku (hudba běží z MP3). -->
+<div id="scene-video-chorus-1" class="scene scene-video">
+    <video src="video/chorus-bafalo.mov" muted playsinline preload="auto"></video>
+</div>
+
+<!-- Druhá video scéna – kopie s vlastním nastavením (viz config.video). -->
+<div id="scene-video-chorus-2" class="scene scene-video">
+    <video src="video/chorus-bafalo.mov" muted playsinline preload="auto"></video>
+</div>
+
+<!-- Sólo video scéna – vlastní video a nastavení (viz config.video). -->
+<div id="scene-video-solo" class="scene scene-video">
+    <video src="video/solo-bafalo.mov" muted playsinline preload="auto"></video>
+</div>
+
+<!-- Video scéna chorus-all – vlastní video a nastavení (viz config.video). -->
+<div id="scene-video-chorus-all" class="scene scene-video">
+    <video src="video/chorus-all.mov" muted playsinline preload="auto"></video>
+</div>
+
+<!-- Video scéna chorus-end-1 – vlastní video a nastavení (viz config.video). -->
+<div id="scene-video-chorus-end-1" class="scene scene-video">
+    <video src="video/chorus-end-bafalo-walk.mov" muted playsinline preload="auto"></video>
+</div>
+
+<!-- Video scéna chorus-end-2 – vlastní video a nastavení (viz config.video). -->
+<div id="scene-video-chorus-end-2" class="scene scene-video">
+    <video src="video/chorus-end-bafalo-sun.mov" muted playsinline preload="auto"></video>
+</div>
+
+<!-- Video scéna chorus-end-3 – kopie end-1 (viz config.video). -->
+<div id="scene-video-chorus-end-3" class="scene scene-video">
+    <video src="video/chorus-end-bafalo-walk.mov" muted playsinline preload="auto"></video>
+</div>
+
+<!-- Video scéna chorus-end-4 – kopie end-2 (viz config.video). -->
+<div id="scene-video-chorus-end-4" class="scene scene-video">
+    <video src="video/chorus-end-bafalo-sun.mov" muted playsinline preload="auto"></video>
+</div>
+
+<!-- Filmový pás: 5 nezávislých videí vedle sebe přes celou šířku obrazovky.
+     Videa mají výšku proporcionální ke své šířce (ne na celou výšku).
+     Elementy nad a pod pásem (.filmstrip-top / .filmstrip-bottom) doplníme
+     později. Per-video startAt viz config.video (pole `startAts`).           -->
+<div id="scene-video-filmstrip" class="scene scene-video scene-filmstrip">
+    <!-- Horní pás = kinofilm: malá okénka s postavou na výšku. V HTML je jen
+         jedno vzorové okénko, JS ho rozmnoží na celou sadu i klony (viz main.js).
+         Počet okének na video řídí CSS proměnná --figure-per-video. -->
+    <div class="filmstrip filmstrip-figures">
+        <div class="filmstrip-frame"></div>
+    </div>
+
+    <!-- Prostřední pás: videa. -->
+    <div class="filmstrip filmstrip-video">
+        <div class="filmstrip-frame"><video src="video/chorus-end-bafalo-walk.mov" muted playsinline preload="auto"></video></div>
+        <div class="filmstrip-frame"><video src="video/chorus-end-bafalo-sun.mov"  muted playsinline preload="auto"></video></div>
+        <div class="filmstrip-frame"><video src="video/chorus-end-bafalo-walk.mov" muted playsinline preload="auto"></video></div>
+        <div class="filmstrip-frame"><video src="video/chorus-end-bafalo-sun.mov"  muted playsinline preload="auto"></video></div>
+        <div class="filmstrip-frame"><video src="video/chorus-end-bafalo-walk.mov" muted playsinline preload="auto"></video></div>
+    </div>
+
+    <!-- Dolní pás = kinofilm: stejná okénka jako nahoře (JS je rozmnoží). -->
+    <div class="filmstrip filmstrip-figures">
+        <div class="filmstrip-frame"></div>
+    </div>
+</div>
+
+<!-- Zatím identická kopie scene-intro-1; později dostane vlastní obsah. -->
+<!-- scene-intro-2 = vzývání jako 2. půlka intro-1, ale s dvojnásobkem figur
+     (36 = 6 řad) rozmístěných jako dav na tribuně (sudé řady posunuté o půl
+     buňky – viz CSS). God je inline SVG (kvůli synchronnímu pohybu předloktí).
+     Figury inlinuje FigureEngine (klon #figure-template místo <img>). -->
+<div id="scene-intro-2" class="scene scene-intro">
+    <div class="scene-intro-layout">
+        <div class="god-grid">
+            <div>
+                <svg xmlns="http://www.w3.org/2000/svg" width="800" height="1100" viewBox="0 0 800 1100" fill="none">
+                    <style>
+                        .outline { stroke: #000; stroke-width: 5; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+                        .filled { fill: #fff; }
+                        .stroke-only { fill: none; }
+                        .hidden { display: none; }
+                        g[id] { transform-box: fill-box; transform-origin: center; }
+                    </style>
+                    <g id="body">
+                        <path class="outline filled"
+                            d="M 332 315 C 312 322, 296 343, 287 372 C 279 402, 278 475, 280 565
+                               C 282 656, 286 749, 292 834 L 518 834 C 523 748, 525 654, 523 563
+                               C 521 470, 517 399, 507 372 C 497 343, 479 323, 456 315
+                               C 440 309, 423 308, 403 308 C 381 308, 349 309, 332 315 Z" />
+                    </g>
+                    <g id="head">
+                        <path class="outline filled"
+                            d="M 404 161 C 451 162, 489 198, 486 244 C 484 291, 445 327, 396 325
+                               C 347 323, 313 286, 316 240 C 318 195, 353 160, 404 161 Z" />
+                    </g>
+                    <g id="leftArm">
+                        <g id="leftArmUpper">
+                            <path class="outline stroke-only" d="M 313 371 L 218 506" />
+                        </g>
+                        <g id="leftArmLower">
+                            <path class="outline stroke-only" d="M 218 506 L 114 401" />
+                            <path class="outline stroke-only" d="M 114 401 L 74 377" />
+                            <path class="outline stroke-only" d="M 114 401 L 79 434" />
+                            <path class="outline stroke-only" d="M 114 401 L 119 347" />
+                        </g>
+                    </g>
+                    <g id="rightArm">
+                        <g id="rightArmUpper">
+                            <path class="outline stroke-only" d="M 494 379 L 598 495" />
+                        </g>
+                        <g id="rightArmLower">
+                            <path class="outline stroke-only" d="M 598 495 L 703 385" />
+                            <path class="outline stroke-only" d="M 703 385 L 747 365" />
+                            <path class="outline stroke-only" d="M 703 385 L 731 423" />
+                            <path class="outline stroke-only" d="M 703 385 L 694 335" />
+                        </g>
+                    </g>
+                    <g id="eyes">
+                        <g id="leftEyeCross">
+                            <path class="outline stroke-only" d="M 362 207 L 392 237" />
+                            <path class="outline stroke-only" d="M 392 207 L 362 237" />
+                        </g>
+                        <g id="rightEyeCross">
+                            <path class="outline stroke-only" d="M 426 207 L 456 237" />
+                            <path class="outline stroke-only" d="M 456 207 L 426 237" />
+                        </g>
+                        <g id="leftEyeCircle" class="hidden">
+                            <circle class="outline filled" cx="377" cy="222" r="18" />
+                        </g>
+                        <g id="rightEyeCircle" class="hidden">
+                            <circle class="outline filled" cx="441" cy="222" r="18" />
+                        </g>
+                    </g>
+                    <g id="mouth">
+                        <path class="outline stroke-only" d="M 361 270 L 433 279" />
+                    </g>
+                    <g id="leftLeg">
+                        <path class="outline filled"
+                            d="M 303 833 L 357 833 L 359 900 L 303 900 C 291 900, 284 891, 286 879
+                               L 292 841 C 293 836, 297 833, 303 833 Z" />
+                        <path class="outline stroke-only" d="M 311 890 C 322 897, 338 897, 349 890" />
+                    </g>
+                    <g id="rightLeg">
+                        <path class="outline filled"
+                            d="M 421 833 L 478 833 L 480 900 L 421 900 C 409 900, 401 891, 403 879
+                               L 410 841 C 411 836, 415 833, 421 833 Z" />
+                        <path class="outline stroke-only" d="M 430 890 C 442 897, 458 897, 470 890" />
+                    </g>
+                </svg>
+            </div>
+        </div>
+        <div class="figure-grid">
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+            <div><img src="img/figure.svg" alt=""></div>
+        </div>
+    </div>
+</div>
+
+<!-- Overlay pro závěrečný fade do černé (konec písně) – viz config.outro. -->
+<div id="blackout"></div>
+
+<script src="js/config.js"></script>
+<script src="js/figure-engine.js"></script>
+<script src="js/lyrics-engine.js"></script>
+<script src="js/scene-engine.js"></script>
+<script src="js/debug-tap.js"></script>
+<script src="js/main.js"></script>
+</body>
+
+</html>

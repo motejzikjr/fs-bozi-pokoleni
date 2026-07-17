@@ -1,0 +1,404 @@
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: white;
+  overflow: hidden;
+}
+
+/* Scény se překrývají přes sebe a přepínají se plynulým fade.
+   (display se animovat nedá, proto opacity + visibility.) */
+.scene {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .6s ease, visibility 0s linear .6s;
+}
+
+.scene.active {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity .6s ease, visibility 0s;
+}
+
+/* PLAY */
+#scene-play {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#scene-play button {
+    font-size: 1.5rem;
+    padding: 1rem 3rem;
+    cursor: pointer;
+}
+
+/* Preintro – bouřka na černé ploše: celoplošné bílé záblesky (obloha) + tmavá
+   silueta mraku/deště/blesku, mezi údery slabý dosvit. */
+.scene-preintro {
+    background: #000;
+    overflow: hidden;
+}
+
+/* Celoplošný bílý záblesk (obloha se rozzáří). Animaci spouští až .active, aby
+   bouřka nezačala už při načtení stránky, ale teprve při zobrazení scény. */
+.storm-flash {
+    position: absolute;
+    inset: 0;
+    background: #fff;
+    opacity: 0;
+    will-change: opacity;
+}
+
+.scene-preintro.active .storm-flash {
+    animation: storm-flash 4s linear forwards;
+}
+
+/* Bouřka jako tmavá silueta NAD zábleskem: na černé je neviditelná, na bílém
+   záblesku (i na slabém dosvitu) se objeví jako černý obrys. */
+.storm {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.storm svg {
+    width: min(60vw, 80vh);
+    height: auto;
+}
+
+.storm .outline {
+    stroke: #000;
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+
+.storm .filled { fill: #000; }      /* mrak i blesk plná černá = silueta */
+.storm .stroke-only { fill: none; } /* déšť = tmavé šrafy */
+
+/* Rytmus: úder → dosvit → pauza → rychlý dvojúder → dosvit → černá. Časy v %
+   ze 4 s (délka animace = délka preintra v config.scenes[0].duration). */
+@keyframes storm-flash {
+    0%    { opacity: 0; }
+    22%   { opacity: 0; }
+    23%   { opacity: 1; }     /* úder 1 */
+    24.5% { opacity: .85; }
+    27%   { opacity: .12; }   /* rychlý pokles na dosvit mraku */
+    47%   { opacity: 0; }     /* dosvit dohasne */
+    65%   { opacity: 0; }     /* pauza (tma) */
+    66%   { opacity: 1; }     /* úder 2a */
+    67.5% { opacity: .15; }
+    71%   { opacity: .2; }
+    72%   { opacity: 1; }     /* úder 2b (rychle po sobě) */
+    73.5% { opacity: .18; }
+    92%   { opacity: 0; }     /* dosvit dohasne */
+    100%  { opacity: 0; }
+}
+
+/* Preintro 2 – inverzní barvy: černé pozadí, god s bílým strokem (filter invert).
+   God naroste ze scale 0 na 1 s ease-in (pomalu → na konci zrychlí), na stejné
+   pozici jako v intro-1. Přechod do intro-1 řeší standardní křížový fade scén:
+   protože je god na stejném místě a jen inverzně obarvený, fade = barevný invert
+   (bílá/černá). Animace se spouští až s .active, ne při načtení stránky. */
+.scene-preintro2 {
+    background: #000;
+}
+
+.scene-preintro2 .god-grid img {
+    filter: invert(1);            /* černý stroke → bílý, bílá výplň → černá */
+    transform: scale(0);          /* výchozí stav před spuštěním animace */
+}
+
+.scene-preintro2.active .god-grid img {
+    /* pomalu → na konci zrychlí (ease-in), po doběhnutí drží scale 1 (forwards) */
+    animation: god-grow 2.5s cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+
+@keyframes god-grow {
+    from { transform: scale(0); }
+    to   { transform: scale(1); }
+}
+
+.scene-intro-layout {
+    display: flex;
+    gap: 2rem;
+    width: 100%;
+    height: 100%;
+    align-items: flex-end;
+}
+
+.god-grid {
+    width: 25%;
+}
+
+.god-grid img,
+.god-grid svg {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* Máchání paží boha v intro-1 („god ukazuje, co mají dělat ostatní"). Ohýbá se
+   předloktí #rightArmLower v lokti = origin vlevo dole jeho bounding boxu.
+   FigureEngine spouští máchnutí přidáním třídy .god-wave tak, aby SKONČILO na
+   beatu (kdy naskočí figura). Rychlý pohyb ven (0→25°), pomalejší návrat (→0°). */
+.scene-intro #rightArmLower {
+    transform-box: fill-box;
+    transform-origin: left bottom;   /* loket */
+}
+
+.scene-intro #rightArmLower.god-wave {
+    animation: god-wave 450ms both;  /* délka musí sedět s figures.god.durationMs */
+}
+
+@keyframes god-wave {
+    0%   { transform: rotate(0deg);  animation-timing-function: cubic-bezier(.15, .85, .25, 1); } /* velmi rychlý pohyb ven */
+    22%  { transform: rotate(25deg); animation-timing-function: cubic-bezier(.4, 0, .5, 1); }      /* pak pomalejší návrat */
+    100% { transform: rotate(0deg); }
+}
+
+/* ---- Druhá půlka intro-1: oči kříž→kolečko, vzývání (paže), kyvadlo boha ---- */
+
+/* God ve 2. půlce kýve předloktím SYNCHRONNĚ s pažemi figur: řídí ho stejná třída
+   .figures-arms-up na scéně, stejná transition i beaty. Nahoru (25°) s figurami,
+   dolů (0°) zpět. Origin (loket) sdílí s .god-wave výše. */
+.scene-intro #rightArmLower {
+    transition: transform .6s ease-in-out;
+}
+
+.scene-intro.figures-arms-up #rightArmLower {
+    transform: rotate(25deg);
+}
+
+/* Oči kříž→kolečko s krátkým fadem (figury i god). Kolečka v intro-1 neskrýváme
+   přes display (kvůli fadu), ale přes opacity; třídu .eyes-circle přidá engine. */
+.scene-intro .part-leftEyeCross,  .scene-intro .part-rightEyeCross,
+.scene-intro #leftEyeCross,       .scene-intro #rightEyeCross,
+.scene-intro .part-leftEyeCircle, .scene-intro .part-rightEyeCircle,
+.scene-intro #leftEyeCircle,      .scene-intro #rightEyeCircle {
+    transition: opacity .35s ease;
+}
+
+.scene-intro .part-leftEyeCircle, .scene-intro .part-rightEyeCircle,
+.scene-intro #leftEyeCircle,      .scene-intro #rightEyeCircle {
+    display: block;   /* přebije .hidden, aby šel fade */
+    opacity: 0;       /* skryté přes opacity, ne display */
+}
+
+.scene-intro.eyes-circle .part-leftEyeCross, .scene-intro.eyes-circle .part-rightEyeCross,
+.scene-intro.eyes-circle #leftEyeCross,      .scene-intro.eyes-circle #rightEyeCross {
+    opacity: 0;
+}
+
+.scene-intro.eyes-circle .part-leftEyeCircle, .scene-intro.eyes-circle .part-rightEyeCircle,
+.scene-intro.eyes-circle #leftEyeCircle,      .scene-intro.eyes-circle #rightEyeCircle {
+    opacity: 1;
+}
+
+/* Figury „vzývají bohy": obě paže se vzpaží k nebi a zase připaží, střídavě na
+   beat (třídu figures-arms-up přepíná engine na scéně). Rotace od ramene. */
+.scene-intro {
+    --arms-raise: 52deg;   /* rozsah vzpažení (víc = výš) */
+}
+
+.scene-intro .part-leftArm,
+.scene-intro .part-rightArm {
+    transform-box: fill-box;               /* origin vůči bboxu paže, ne viewBoxu */
+    transition: transform .6s ease-in-out;
+}
+
+.scene-intro .part-leftArm  { transform-origin: right top; }   /* levé rameno */
+.scene-intro .part-rightArm { transform-origin: left top; }    /* pravé rameno */
+
+/* Levá paže míří doleva-dolů → kladná rotace ji zvedne vzhůru-doleva;
+   pravá zrcadlově záporná. Výsledek = obě ruce nahoru do „Y" (vzývání). */
+.scene-intro.figures-arms-up .part-leftArm  { transform: rotate(var(--arms-raise)); }
+.scene-intro.figures-arms-up .part-rightArm { transform: rotate(calc(-1 * var(--arms-raise))); }
+
+.figure-grid {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    width: 75%;
+}
+
+.figure-grid img,
+.figure-grid svg {
+    width: 100%;
+    height: auto;
+    display: block;
+}
+
+/* Styl inline figur (klon z #figure-template má odstraněný vlastní <style>).
+   Scoped na .figure-grid, aby neovlivnil boha ani bouřku. */
+.figure-grid .outline {
+    stroke: #000;
+    stroke-width: 3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    vector-effect: non-scaling-stroke;
+}
+.figure-grid .filled { fill: #fff; }
+.figure-grid .stroke-only { fill: none; }
+/* Pozor: .figure-grid .hidden ZÁMĚRNĚ chybí. Jediné .hidden v šabloně jsou oční
+   kolečka, a ta musí zůstat display:block (skrytá jen přes opacity), aby fungoval
+   fade kříž→kolečko. `display:none` by přebilo odkrytí koleček ve 2. půlce. */
+.figure-grid .part { transform-box: fill-box; transform-origin: center; }
+
+/* Výchozí (skrytý) stav postavy; FigureEngine přidá .figure-in podle rytmu. */
+.figure-grid > div {
+    opacity: 0;
+    transform: translateY(24px) scale(.85);
+    transition: opacity .35s ease, transform .35s ease;
+}
+
+.figure-grid > div.figure-in {
+    opacity: 1;
+    transform: none;
+}
+
+/* scene-intro-2 = „tribuna": dvojnásobek figur (36 = 6 řad), STEJNĚ velké buňky
+   jako v intro-1 (75 % šířky / 6 sloupců), ale celý grid se musí vejít na výšku
+   obrazovky → řady se SVISLE PŘEKRÝVAJÍ. Krok řádku (--row-step) je menší než
+   výška figury; align-items:end nechá figuru přesahovat nahoru a spodní (v DOM
+   pozdější) řada kreslí přes horní. Celé postavy tak vidíš jen ve spodní řadě,
+   ostatní jsou zespodu částečně zakryté. */
+#scene-intro-2 .figure-grid {
+    --row-step: 12vh;              /* rozteč řad – menší = větší překryv, víc se vejde */
+    grid-auto-rows: var(--row-step);
+    align-items: end;
+}
+
+/* Figury jsou přítomné rovnou. transform (i u lichých řad translateX(0)) sjednotí
+   pořadí vykreslování na pořadí v DOM → spodní řada je navrchu a celá vidět
+   (bez transformu by přeskládané řady kvůli stacking contextu překrývaly špatně). */
+#scene-intro-2 .figure-grid > div {
+    opacity: 1;
+    transform: translateX(0);
+}
+
+#scene-intro-2 .figure-grid > div:nth-child(12n+7),
+#scene-intro-2 .figure-grid > div:nth-child(12n+8),
+#scene-intro-2 .figure-grid > div:nth-child(12n+9),
+#scene-intro-2 .figure-grid > div:nth-child(12n+10),
+#scene-intro-2 .figure-grid > div:nth-child(12n+11),
+#scene-intro-2 .figure-grid > div:nth-child(12n+12) {
+    transform: translateX(50%);   /* sudá řada posunutá o půl buňky */
+}
+
+/* Obrázky lyrics scény se překrývají, vidět je vždy jen .lyric-active. */
+.scene-lyrics img {
+    position: absolute;
+    inset: 0;
+    object-fit: cover;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity .3s ease;
+}
+
+.scene-lyrics img.lyric-active {
+    opacity: 1;
+}
+
+/* Video scéna – demo video vyplní plochu, hudba jde z MP3. */
+.scene-video {
+    background: black;
+}
+
+.scene-video video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+/* Filmový pás – tři vodorovné pásy nad sebou (postavy / videa / postavy), každý
+   se nekonečně posouvá zprava doleva (carousel). Skupina je svisle vycentrovaná.
+   Všechny tři pásy mají STEJNOU animaci, takže jedou synchronně; případný
+   protisměr postav = přidat `animation-direction: reverse` na .filmstrip-figures. */
+.scene-filmstrip {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1.2vw;                     /* svislá mezera mezi pásy */
+    overflow: hidden;               /* co vyjede za okraj, se schová */
+
+    /* Rozměry a rychlost – jediné místo pro ladění. */
+    --frame-gap: 1vw;
+    --frame-w: calc((100vw - 5 * var(--frame-gap)) / 5); /* 5 okének vyplní šířku */
+    --set-w: 100vw;                 /* = 5 * (frame-w + gap) = šířka jedné sady */
+    --filmstrip-duration: 20s;      /* pomalý posun; menší číslo = rychleji */
+
+    /* Horní/dolní pás = kinofilm: malá prázdná okénka na výšku (poměr dle SVG). */
+    --figure-per-video: 8;          /* kolik okének připadá na šířku jednoho videa (víc = menší) */
+    --figure-gap: 1.5vw;            /* mezera mezi okénky (větší gap = užší okénka) */
+    --figure-w: calc(var(--set-w) / (5 * var(--figure-per-video)) - var(--figure-gap));
+}
+
+/* Nekonečný pás: dvě identické sady okének za sebou (klony přidává JS v main.js,
+   v HTML zůstává jen původní pětice). Track se posune doleva přesně o šířku
+   jedné sady a plynule se opakuje – co zmizí vlevo, přichází zprava. */
+.filmstrip {
+    display: flex;
+    width: max-content;             /* track je širší než obrazovka */
+    align-items: center;
+    animation: filmstrip-scroll var(--filmstrip-duration) linear infinite;
+    will-change: transform;
+}
+
+@keyframes filmstrip-scroll {
+    from { transform: translateX(0); }
+    to   { transform: translateX(calc(-1 * var(--set-w))); }
+}
+
+.filmstrip-frame {
+    flex: 0 0 var(--frame-w);       /* pevná šířka */
+    margin-right: var(--frame-gap); /* mezera i za posledním = bezešvé napojení */
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Video okénka: výška proporcionální ke šířce (přebíjí object-fit ze .scene-video). */
+.scene-filmstrip .filmstrip-frame video {
+    width: 100%;
+    height: auto;
+    object-fit: fill;
+    display: block;
+}
+
+/* Okénka kinofilmu: malý prázdný obdélník na výšku (poměr podle SVG), bílé
+   pozadí. Šířka i mezera jsou menší než u videa, takže na šířku jednoho videa
+   jich vyjde --figure-per-video. */
+.filmstrip-figures .filmstrip-frame {
+    flex: 0 0 var(--figure-w);
+    margin-right: var(--figure-gap);
+    aspect-ratio: 800 / 1100;       /* rozměr podle SVG (na výšku) */
+    background: #fff;
+    border-radius: 4px;
+}
+
+/*.filmstrip-figures {*/
+/*    animation-direction: reverse;*/
+/*}*/
+
+/* Závěrečný fade do černé (konec písně). Overlay nad vším; SceneEngine mu na
+   čase config.outro.at přidá .on. Délku fade nastaví engine z config.outro.fadeMs. */
+#blackout {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    opacity: 0;
+    pointer-events: none;
+    z-index: 100;
+    transition: opacity 3s ease;
+}
+
+#blackout.on {
+    opacity: 1;
+}

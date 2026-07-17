@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="1100" viewBox="0 0 800 1100" fill="none">
+  <style>
+    .outline {
+      stroke: #000;
+      stroke-width: 5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      vector-effect: non-scaling-stroke;
+    }
+    .filled {
+      fill: #fff;
+    }
+    .stroke-only {
+      fill: none;
+    }
+    .hidden {
+      display: none;
+    }
+    g[id] {
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+  </style>
+
+  <!-- Tělo -->
+  <g id="body">
+    <path
+      class="outline filled"
+      d="M 332 315
+         C 312 322, 296 343, 287 372
+         C 279 402, 278 475, 280 565
+         C 282 656, 286 749, 292 834
+         L 518 834
+         C 523 748, 525 654, 523 563
+         C 521 470, 517 399, 507 372
+         C 497 343, 479 323, 456 315
+         C 440 309, 423 308, 403 308
+         C 381 308, 349 309, 332 315 Z" />
+  </g>
+
+    <!-- Hlava -->
+    <g id="head">
+        <path
+                class="outline filled"
+                d="M 404 161
+         C 451 162, 489 198, 486 244
+         C 484 291, 445 327, 396 325
+         C 347 323, 313 286, 316 240
+         C 318 195, 353 160, 404 161 Z" />
+    </g>
+
+  <!-- Levá ruka -->
+  <g id="leftArm">
+    <g id="leftArmUpper">
+      <path class="outline stroke-only" d="M 313 371 L 218 506" />
+    </g>
+    <g id="leftArmLower">
+      <path class="outline stroke-only" d="M 218 506 L 114 401" />
+      <path class="outline stroke-only" d="M 114 401 L 74 377" />
+      <path class="outline stroke-only" d="M 114 401 L 79 434" />
+      <path class="outline stroke-only" d="M 114 401 L 119 347" />
+    </g>
+  </g>
+
+  <!-- Pravá ruka -->
+  <g id="rightArm">
+    <g id="rightArmUpper">
+      <path class="outline stroke-only" d="M 494 379 L 598 495" />
+    </g>
+    <g id="rightArmLower">
+      <path class="outline stroke-only" d="M 598 495 L 703 385" />
+      <path class="outline stroke-only" d="M 703 385 L 747 365" />
+      <path class="outline stroke-only" d="M 703 385 L 731 423" />
+      <path class="outline stroke-only" d="M 703 385 L 694 335" />
+    </g>
+  </g>
+
+  <!-- Oči -->
+  <g id="eyes">
+    <g id="leftEyeCross">
+      <path class="outline stroke-only" d="M 362 207 L 392 237" />
+      <path class="outline stroke-only" d="M 392 207 L 362 237" />
+    </g>
+    <g id="rightEyeCross">
+      <path class="outline stroke-only" d="M 426 207 L 456 237" />
+      <path class="outline stroke-only" d="M 456 207 L 426 237" />
+    </g>
+
+    <!-- Skryté varianty pro animaci z křížku na kolečko -->
+    <g id="leftEyeCircle" class="hidden">
+      <circle class="outline filled" cx="377" cy="222" r="18" />
+    </g>
+    <g id="rightEyeCircle" class="hidden">
+      <circle class="outline filled" cx="441" cy="222" r="18" />
+    </g>
+  </g>
+
+  <!-- Pusa -->
+  <g id="mouth">
+    <path class="outline stroke-only" d="M 361 270 L 433 279" />
+  </g>
+
+  <!-- Nohy -->
+  <g id="leftLeg">
+    <path
+      class="outline filled"
+      d="M 303 833
+         L 357 833
+         L 359 900
+         L 303 900
+         C 291 900, 284 891, 286 879
+         L 292 841
+         C 293 836, 297 833, 303 833 Z" />
+    <path class="outline stroke-only" d="M 311 890 C 322 897, 338 897, 349 890" />
+  </g>
+
+  <g id="rightLeg">
+    <path
+      class="outline filled"
+      d="M 421 833
+         L 478 833
+         L 480 900
+         L 421 900
+         C 409 900, 401 891, 403 879
+         L 410 841
+         C 411 836, 415 833, 421 833 Z" />
+    <path class="outline stroke-only" d="M 430 890 C 442 897, 458 897, 470 890" />
+  </g>
+</svg>
